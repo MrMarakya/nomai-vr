@@ -1,0 +1,65 @@
+name: Build NomaiVR (dev)
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+jobs:
+  build-mod:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Fetch prebuilt Unity/SteamVR dependencies from NomaiVR 2.10.0 release
+        shell: pwsh
+        run: |
+          $zipPath = "nomai-vr-base.zip"
+          Invoke-WebRequest -Uri "https://github.com/Raicuparta/nomai-vr/releases/download/2.10.0/Raicuparta.NomaiVR.zip" -OutFile $zipPath
+          Expand-Archive -Path $zipPath -DestinationPath "./release-base" -Force
+          New-Item -ItemType Directory -Force -Path "./Unity/Build/OuterWildsVR_Data/Managed" | Out-Null
+          foreach ($dll in @("SteamVR.dll", "SteamVR_Actions.dll", "Valve.Newtonsoft.Json.dll")) {
+            $src = Get-ChildItem "./release-base" -Recurse -Filter $dll | Select-Object -First 1
+            if (-not $src) { throw "Missing required dependency $dll in release archive" }
+            Copy-Item $src.FullName "./Unity/Build/OuterWildsVR_Data/Managed/$dll" -Force
+          }
+
+      - name: Build NomaiVR.dll
+        shell: pwsh
+        run: |
+          dotnet build NomaiVR/NomaiVR.csproj -c OWML -p:SkipUnityBuild=true -p:SkipPostBuild=true -p:SkipPatcherBuild=true
+
+      - name: Package drop-in OWML mod zip and standalone DLL
+        shell: pwsh
+        run: |
+          $builtDll = Get-ChildItem "./NomaiVR/bin/Release" -Recurse -Filter "NomaiVR.dll" | Select-Object -First 1
+          if (-not $builtDll) { throw "NomaiVR.dll was not produced" }
+
+          $existingDll = Get-ChildItem "./release-base" -Recurse -Filter "NomaiVR.dll" | Select-Object -First 1
+          if (-not $existingDll) { throw "Could not find target folder inside release-base" }
+          $modRoot = $existingDll.DirectoryName
+
+          Copy-Item $builtDll.FullName (Join-Path $modRoot "NomaiVR.dll") -Force
+          Copy-Item "./NomaiVR/ModConfig/default-config.json" (Join-Path $modRoot "default-config.json") -Force
+
+          New-Item -ItemType Directory -Force -Path "./artifacts/dll-only" | Out-Null
+          Copy-Item $builtDll.FullName "./artifacts/dll-only/NomaiVR.dll" -Force
+          Copy-Item "./NomaiVR/ModConfig/default-config.json" "./artifacts/dll-only/default-config.json" -Force
+          Compress-Archive -Path (Join-Path $modRoot "*") -DestinationPath "./artifacts/Raicuparta.NomaiVR-dev.zip" -Force
+
+      - name: Upload complete OWML mod zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: nomai-vr-full-zip-dev
+          path: ./artifacts/Raicuparta.NomaiVR-dev.zip
+
+      - name: Upload standalone NomaiVR.dll + default-config.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: nomai-vr-dll-only-dev
+          path: ./artifacts/dll-only/*

@@ -98,11 +98,12 @@
     <EmbeddedResource Remove="Input\Bindings\**" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
     <PackageReference Include="OuterWildsGameLibs" Version="1.1.13.393" />
     <PackageReference Include="OWML" Version="2.1.0">
     </PackageReference>
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition=" '$(SkipPatcherBuild)' != 'true' ">
     <ProjectReference Include="..\NomaiVRPatcher\NomaiVRPatcher.csproj">
       <Private>false</Private>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
@@ -110,7 +111,7 @@
       <EmbedInteropTypes>false</EmbedInteropTypes>
     </ProjectReference>
   </ItemGroup>
-  <Target Name="PostBuild" BeforeTargets="PostBuildEvent">
+  <Target Name="PostBuild" BeforeTargets="PostBuildEvent" Condition=" '$(SkipPostBuild)' != 'true' ">
     <Exec Command="del &quot;$(OwmlDir)\$(ModDir)\config.json&quot;" IgnoreExitCode="true" />
 
     <Exec Command="md &quot;$(OwmlDir)\$(ModDir)&quot;" IgnoreExitCode="true" />
@@ -138,7 +139,7 @@
     
     <Exec Command="xcopy &quot;$(ProjectDir)\..\NomaiVRPatcher\bin\dist\*&quot; &quot;$(OwmlDir)\$(ModDir)\patcher&quot; /s /e /y" />
   </Target>
-  <Target Name="PreBuild" BeforeTargets="ResolveReferences" Condition=" '$(Configuration)' == 'OWML' ">
+  <Target Name="PreBuild" BeforeTargets="ResolveReferences" Condition=" '$(Configuration)' == 'OWML' And '$(SkipUnityBuild)' != 'true' ">
     <Exec Command="&quot;$(UnityEditor)&quot; -batchmode -executeMethod BuildCommands.PerformBuild -nographics -projectPath &quot;$(ProjectDir)..\Unity&quot; -buildWindows64Player -quit" />
   </Target>
 </Project>
