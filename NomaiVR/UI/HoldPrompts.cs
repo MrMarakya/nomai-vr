@@ -14,11 +14,14 @@ namespace NomaiVR.UI
         public class Behaviour : MonoBehaviour
         {
             private Transform holdTransform;
+            private Transform cachedCameraTransform;
             private Canvas promptCanvas;
             private bool isTranslatorPosition;
 
             internal void Start()
             {
+                var mainCam = CameraHelper.GetPlayerMainCamera();
+                cachedCameraTransform = mainCam != null ? mainCam.transform : null;
                 promptCanvas = GameObject.Find("ScreenPromptCanvas").GetComponent<Canvas>();
                 promptCanvas.gameObject.layer = LayerMask.NameToLayer("VisibleToPlayer");
                 promptCanvas.transform.localScale = Vector3.one * 0.0015f;
@@ -86,11 +89,13 @@ namespace NomaiVR.UI
 
             private void UpdateRotation()
             {
-                if (!Camera.main)
+                if (!cachedCameraTransform)
                 {
-                    return;
+                    var mainCam = CameraHelper.GetPlayerMainCamera();
+                    if (!mainCam) return;
+                    cachedCameraTransform = mainCam.transform;
                 }
-                holdTransform.LookAt(2 * holdTransform.position - Camera.main.transform.position, PlayerHelper.PlayerHead.up);
+                holdTransform.LookAt(2 * holdTransform.position - cachedCameraTransform.position, PlayerHelper.PlayerHead.up);
             }
 
             private void UpdatePosition()

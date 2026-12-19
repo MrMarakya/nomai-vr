@@ -48,6 +48,7 @@ namespace NomaiVR.EffectFixes
                     frustumMatrix.SetRow(3, camtr.TransformVector(frustumCornersBuffer[0])); //bottomLeft
                     return frustumMatrix;
                 }
+                private static readonly int propIDFrustumCornersWS = Shader.PropertyToID("_FrustumCornersWS");
                 private static readonly int propIDRingworldFogClipPlane1 = Shader.PropertyToID("_RingworldFogClipPlane1");
                 private static readonly int propIDRingworldFogClipPlane2 = Shader.PropertyToID("_RingworldFogClipPlane2");
                 private static bool PreFogImageEffectRenderImage(RenderTexture source, RenderTexture destination, PlanetaryFogImageEffect __instance)
@@ -64,7 +65,7 @@ namespace NomaiVR.EffectFixes
                         return false;
                     if (__instance.fogMaterial != null)
                     {
-                        __instance.fogMaterial.SetMatrix("_FrustumCornersWS", FrustumCornersMatrix(__instance._camera, __instance._camera.stereoActiveEye));
+                        __instance.fogMaterial.SetMatrix(propIDFrustumCornersWS, FrustumCornersMatrix(__instance._camera, __instance._camera.stereoActiveEye));
 
                         var activeFogSphere = PlanetaryFogController.GetActiveFogSphere();
                         if (activeFogSphere != null && activeFogSphere.isRingworldFog)
@@ -73,11 +74,14 @@ namespace NomaiVR.EffectFixes
                             var up = activeFogSphere.transform.up;
                             var plane = new Plane(up, position - up * activeFogSphere.ringworldPlaneDist1);
                             var plane2 = new Plane(-up, position + up * activeFogSphere.ringworldPlaneDist2);
-                            __instance.fogMaterial.EnableKeyword("USE_RINGWORLD_LIGHTING");
+                            if (!__instance.fogMaterial.IsKeywordEnabled("USE_RINGWORLD_LIGHTING"))
+                            {
+                                __instance.fogMaterial.EnableKeyword("USE_RINGWORLD_LIGHTING");
+                            }
                             __instance.fogMaterial.SetVector(propIDRingworldFogClipPlane1, new Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.distance));
                             __instance.fogMaterial.SetVector(propIDRingworldFogClipPlane2, new Vector4(plane2.normal.x, plane2.normal.y, plane2.normal.z, plane2.distance));
                         }
-                        else
+                        else if (__instance.fogMaterial.IsKeywordEnabled("USE_RINGWORLD_LIGHTING"))
                         {
                             __instance.fogMaterial.DisableKeyword("USE_RINGWORLD_LIGHTING");
                         }

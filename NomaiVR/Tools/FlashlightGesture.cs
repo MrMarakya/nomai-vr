@@ -2,7 +2,6 @@
 using NomaiVR.Input;
 using NomaiVR.ReusableBehaviours;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using NomaiVR.ModConfig;
 
@@ -51,7 +50,12 @@ namespace NomaiVR.Tools
 
             public bool IsControllingFlashlight()
             {
-                return proximityDetectors.Any(x => x.IsInside());
+                if (proximityDetectors == null) return false;
+                for (var i = 0; i < proximityDetectors.Count; i++)
+                {
+                    if (proximityDetectors[i].IsInside()) return true;
+                }
+                return false;
             }
 
             private void HandEnter(Transform hand)

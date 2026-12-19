@@ -1,5 +1,7 @@
-﻿using NomaiVR.ModConfig;
+﻿using NomaiVR.Helpers;
+using NomaiVR.ModConfig;
 using UnityEngine;
+using UnityEngine.XR;
 using Valve.VR;
 
 namespace NomaiVR
@@ -13,8 +15,11 @@ namespace NomaiVR
         {
             internal void Awake()
             {
+                SteamVR_Settings.instance.legacyMixedRealityCamera = false;
                 UpdateGameLogging();
+                ApplyRuntimeSettings();
                 ModSettings.OnConfigChange += UpdateGameLogging;
+                ModSettings.OnConfigChange += ApplyRuntimeSettings;
                 SetResolution();
                 SetFov();
                 UnlockMouse();
@@ -23,6 +28,7 @@ namespace NomaiVR
             internal void OnDestroy()
             {
                 ModSettings.OnConfigChange -= UpdateGameLogging;
+                ModSettings.OnConfigChange -= ApplyRuntimeSettings;
             }
 
             private static void UnlockMouse()
@@ -35,6 +41,15 @@ namespace NomaiVR
             private static void UpdateGameLogging()
             {
                 Debug.unityLogger.logEnabled = ModSettings.DebugMode;
+            }
+
+            private static void ApplyRuntimeSettings()
+            {
+                XRSettings.showDeviceView = !ModSettings.HideDesktopMirror;
+                Time.maximumDeltaTime = 0.05f;
+
+                var rateMode = ModSettings.PhysicsUpdateRate;
+                SteamVR_Settings.instance.lockPhysicsUpdateRateToRenderFrequency = rateMode == "Auto (HMD)";
             }
 
             private static void SetResolution()
@@ -51,8 +66,10 @@ namespace NomaiVR
 
             private static void SetFov()
             {
-                PlayerData.GetGraphicSettings().fieldOfView = Camera.main.fieldOfView;
-                GraphicSettings.s_fovMax = GraphicSettings.s_fovMin = Camera.main.fieldOfView;
+                var mainCam = CameraHelper.GetActiveMainCamera();
+                if (mainCam == null) return;
+                PlayerData.GetGraphicSettings().fieldOfView = mainCam.fieldOfView;
+                GraphicSettings.s_fovMax = GraphicSettings.s_fovMin = mainCam.fieldOfView;
             }
 
             public class Patch : NomaiVRPatch
@@ -71,6 +88,28 @@ namespace NomaiVR
 
                 private static void UpdateOwTimestep()
                 {
+                    // Prevent SteamVR_Render.Update from resetting maxQueuedFrames to -1 (2-3 frames of GPU queue latency).
+                    QualitySettings.maxQueuedFrames = 1;
+                    Time.maximumDeltaTime = 0.05f;
+
+                    var rateMode = ModSettings.PhysicsUpdateRate;
+                    if (rateMode != "Auto (HMD)" && Time.timeScale > 0f)
+                    {
+                        float targetHz;
+                        if (rateMode == "60 Hz")
+                        {
+                            targetHz = 60f;
+                        }
+                        else
+                        {
+                            var vr = SteamVR.instance;
+                            var hmdHz = vr != null && vr.hmd_DisplayFrequency > 1f ? vr.hmd_DisplayFrequency : 72f;
+                            targetHz = Mathf.Min(hmdHz, 72f);
+                        }
+
+                        Time.fixedDeltaTime = Time.timeScale / targetHz;
+                    }
+
                     OWTime.s_fixedTimestep = Time.fixedDeltaTime;
                 }
 

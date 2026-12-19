@@ -57,10 +57,16 @@ namespace NomaiVR.UI
                     Postfix<DialogueOptionUI>(nameof(DialogueOptionUI.SetSelected), nameof(PreSetButtonPromptImage));
                 }
 
+                private static Sprite emptySprite;
+
                 private static void PreSetButtonPromptImage(Image ____buttonPromptImage)
                 {
-                    var texture = AssetLoader.EmptyTexture;
-                    ____buttonPromptImage.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width);
+                    if (emptySprite == null)
+                    {
+                        var texture = AssetLoader.EmptyTexture;
+                        emptySprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width);
+                    }
+                    ____buttonPromptImage.sprite = emptySprite;
                 }
 
                 private static void PostDialogueOptionAwake(DialogueOptionUI __instance)

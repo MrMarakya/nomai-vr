@@ -1,4 +1,5 @@
-﻿using NomaiVR.ModConfig;
+﻿using NomaiVR.Helpers;
+using NomaiVR.ModConfig;
 using NomaiVR.Player;
 using UnityEngine;
 
@@ -7,6 +8,7 @@ namespace NomaiVR.UI
     public class HelmetFollowCameraRotation : MonoBehaviour
     {
         private Quaternion lastFrameRotation;
+        private Transform cachedCameraTransform;
         private const float speed = 0.5f;
         private bool smoothEnabled = true;
         private bool snapEnabled = false;
@@ -15,6 +17,8 @@ namespace NomaiVR.UI
         private void Start()
         {
             lastFrameRotation = transform.rotation;
+            var mainCam = CameraHelper.GetPlayerMainCamera();
+            cachedCameraTransform = mainCam != null ? mainCam.transform : null;
 
             RefreshEnabledSettings();
 
@@ -29,12 +33,14 @@ namespace NomaiVR.UI
 
         private void LateUpdate()
         {
-            if (!Camera.main)
+            if (!cachedCameraTransform)
             {
-                return;
+                var mainCam = CameraHelper.GetPlayerMainCamera();
+                if (!mainCam) return;
+                cachedCameraTransform = mainCam.transform;
             }
 
-            var targetRotation = Camera.main.transform.rotation;
+            var targetRotation = cachedCameraTransform.rotation;
 
             if (!smoothEnabled)
             {

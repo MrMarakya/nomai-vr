@@ -97,7 +97,7 @@ namespace NomaiVR.Input
 
             private static bool GetSimulatedInput(InputCommandType commandType)
             {
-                return simulatedBoolInputs.ContainsKey((int)commandType) && simulatedBoolInputs[(int)commandType];
+                return simulatedBoolInputs.TryGetValue((int)commandType, out var value) && value;
             }
 
             private static void ClearSimulatedInputs()

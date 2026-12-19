@@ -105,19 +105,19 @@ namespace NomaiVR.Input
 
         private static IActionInput TryGetActionInput(InputCommandType commandType)
         {
-            if (ShouldUseShipToolsMap && ShipToolsInputMap.ContainsKey(commandType))
+            if (ShouldUseShipToolsMap && ShipToolsInputMap.TryGetValue(commandType, out var shipAction))
             {
-                return ShipToolsInputMap[commandType];
+                return shipAction;
             }
 
-            if (ShouldUseFlashLightMap && FlashLightInputMap.ContainsKey(commandType))
+            if (ShouldUseFlashLightMap && FlashLightInputMap.TryGetValue(commandType, out var flashlightAction))
             {
-                return FlashLightInputMap[commandType];
+                return flashlightAction;
             }
 
-            if (ShouldUseToolsMap && ToolsInputMap.ContainsKey(commandType))
+            if (ShouldUseToolsMap && ToolsInputMap.TryGetValue(commandType, out var toolAction))
             {
-                return ToolsInputMap[commandType];
+                return toolAction;
             }
 
             DefaultInputMap.TryGetValue(commandType, out var actionInput);

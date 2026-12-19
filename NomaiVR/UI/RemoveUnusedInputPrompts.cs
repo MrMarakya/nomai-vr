@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using NomaiVR.Helpers;
 using NomaiVR.Input;
 using NomaiVR.Input.ActionInputs;
@@ -124,8 +123,17 @@ namespace NomaiVR.UI
                 {
                     if (!isVisible) return true;
 
-                    return __instance._commandIdList.Select(InputMap.GetActionInput).All(actionInput =>
-                        actionInput != null && actionInput != ActionInputDefinitions.Empty);
+                    var commands = __instance._commandIdList;
+                    for (var i = 0; i < commands.Count; i++)
+                    {
+                        var actionInput = InputMap.GetActionInput(commands[i]);
+                        if (actionInput == null || actionInput == ActionInputDefinitions.Empty)
+                        {
+                            return false;
+                        }
+                    }
+
+                    return true;
                 }
             }
         }

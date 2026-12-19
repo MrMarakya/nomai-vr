@@ -1,4 +1,6 @@
-﻿using NomaiVR.Helpers;
+﻿using System.Collections.Generic;
+using NomaiVR.Helpers;
+using NomaiVR.ModConfig;
 using NomaiVR.ReusableBehaviours.Dream;
 using UnityEngine;
 
@@ -14,10 +16,31 @@ namespace NomaiVR.EffectFixes
 
         public class Patch : NomaiVRPatch
         {
+            private static readonly Dictionary<int, SupportSimulationCamera> supportCameraCache = new Dictionary<int, SupportSimulationCamera>();
+            private static PostProcessingGameplaySettings activePostProcessingSettings;
+            private static bool originalAoEnabled;
+            private static bool originalBloomEnabled;
+
+            private static SupportSimulationCamera GetSupportCamera(SimulationCamera instance)
+            {
+                if (instance == null) return null;
+                var id = instance.GetInstanceID();
+                if (!supportCameraCache.TryGetValue(id, out var supportCam) || supportCam == null)
+                {
+                    supportCam = instance.GetComponentInChildren<SupportSimulationCamera>(true);
+                    if (supportCam != null)
+                    {
+                        supportCameraCache[id] = supportCam;
+                    }
+                }
+                return supportCam;
+            }
+
             public override void ApplyPatches()
             {
                 //Post Processing
                 Postfix<PostProcessingGameplaySettings>(nameof(PostProcessingGameplaySettings.ApplySettings), nameof(DisableScreenSpaceReflections));
+                ModSettings.OnConfigChange += ApplyPostProcessingOverrides;
 
                 //Mind Projectors
                 Prefix<MindProjectorImageEffect>(nameof(MindProjectorImageEffect.Awake), nameof(AddVRProjector));
@@ -46,7 +69,20 @@ namespace NomaiVR.EffectFixes
 
             public static void DisableScreenSpaceReflections(PostProcessingGameplaySettings __instance)
             {
-                __instance._runtimeProfile.screenSpaceReflection.enabled = false;
+                activePostProcessingSettings = __instance;
+                if (__instance == null || __instance._runtimeProfile == null) return;
+                originalAoEnabled = __instance._runtimeProfile.ambientOcclusion.enabled;
+                originalBloomEnabled = __instance._runtimeProfile.bloom.enabled;
+                ApplyPostProcessingOverrides();
+            }
+
+            private static void ApplyPostProcessingOverrides()
+            {
+                if (activePostProcessingSettings == null || activePostProcessingSettings._runtimeProfile == null) return;
+                var profile = activePostProcessingSettings._runtimeProfile;
+                profile.screenSpaceReflection.enabled = false;
+                profile.ambientOcclusion.enabled = !ModSettings.DisableAmbientOcclusion && originalAoEnabled;
+                profile.bloom.enabled = !ModSettings.DisableBloom && originalBloomEnabled;
             }
 
             public static bool BlitImageEffect(MindProjectorImageEffect __instance, RenderTexture source, RenderTexture destination)
@@ -155,13 +191,15 @@ namespace NomaiVR.EffectFixes
                 supportCamera.transform.localRotation = Quaternion.identity;
                 var simSupportCam = supportCamera.AddComponent<SupportSimulationCamera>();
                 simSupportCam.SetupSimulationCameraParent(__instance);
+                supportCameraCache[__instance.GetInstanceID()] = simSupportCam;
             }
 
             private static void Post_SimulationCamera_OnEnable(SimulationCamera __instance)
             {
                 if (__instance._targetCamera != null && __instance._targetCamera.mainCamera.stereoEnabled)
                 {
-                    __instance.GetComponentInChildren<SupportSimulationCamera>().enabled = true;
+                    var supportCam = GetSupportCamera(__instance);
+                    if (supportCam != null) supportCam.enabled = true;
                     GraphicsHelper.SetCameraEyeProjectionMatrix(__instance._camera, Valve.VR.EVREye.Eye_Left);
                 }
 
@@ -172,7 +210,8 @@ namespace NomaiVR.EffectFixes
             {
                 if (__instance._targetCamera != null && __instance._targetCamera.mainCamera.stereoEnabled)
                 {
-                    __instance.GetComponentInChildren<SupportSimulationCamera>().enabled = false;
+                    var supportCam = GetSupportCamera(__instance);
+                    if (supportCam != null) supportCam.enabled = false;
                 }
 
                 GlobalMessenger.FireEvent("SimulationExit");
@@ -189,17 +228,24 @@ namespace NomaiVR.EffectFixes
 
             private static void Pre_SimulationCamera_VerifyRenderTexResolution(SimulationCamera __instance)
             {
-                __instance.GetComponentInChildren<SupportSimulationCamera>().VerifyRenderTexResolution(__instance._targetCamera.mainCamera);
+                var supportCam = GetSupportCamera(__instance);
+                if (supportCam != null && __instance._targetCamera != null)
+                {
+                    supportCam.VerifyRenderTexResolution(__instance._targetCamera.mainCamera);
+                }
             }
 
             private static void Pre_SimulationCamera_AllocateRenderTex(SimulationCamera __instance)
             {
-                __instance.GetComponentInChildren<SupportSimulationCamera>().AllocateTexture();
+                var supportCam = GetSupportCamera(__instance);
+                if (supportCam != null) supportCam.AllocateTexture();
             }
 
             private static void Post_SimulationCamera_DeallocateRenderTex(SimulationCamera __instance)
             {
-                __instance.GetComponentInChildren<SupportSimulationCamera>().DeallocateTexture();
+                var supportCam = GetSupportCamera(__instance);
+                if (supportCam != null) supportCam.DeallocateTexture();
+                supportCameraCache.Remove(__instance.GetInstanceID());
             }
 
             private static void Post_AlarmTotem_Start(AlarmTotem __instance)

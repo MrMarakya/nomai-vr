@@ -42,7 +42,11 @@ namespace NomaiVR.EffectFixes
             {
                 if (focus != null)
                 {
-                    focus.LookAt(Camera.main.transform, Locator.GetPlayerTransform().up);
+                    var cam = CameraHelper.GetPlayerMainCamera();
+                    if (cam != null)
+                    {
+                        focus.LookAt(cam.transform, Locator.GetPlayerTransform().up);
+                    }
                 }
             }
 
