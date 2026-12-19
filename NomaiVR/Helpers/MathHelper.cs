@@ -7,6 +7,11 @@ namespace NomaiVR.Helpers
         // Stolen from here: https://gist.github.com/maxattack/4c7b4de00f5c1b95a33b
         public static Quaternion SmoothDamp(Quaternion rot, Quaternion target, ref Quaternion deriv, float time)
         {
+            if (Time.unscaledDeltaTime <= Mathf.Epsilon || time <= Mathf.Epsilon)
+            {
+                deriv = new Quaternion(0f, 0f, 0f, 0f);
+                return target;
+            }
             // account for double-cover
             var dot = Quaternion.Dot(rot, target);
             var multi = dot > 0f ? 1f : -1f;

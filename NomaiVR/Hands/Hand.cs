@@ -4,6 +4,7 @@ using System.Linq;
 using NomaiVR.Assets;
 using NomaiVR.EffectFixes;
 using NomaiVR.Helpers;
+using NomaiVR.ModConfig;
 using NomaiVR.ReusableBehaviours;
 using NomaiVR.Tools;
 using Steamworks;
@@ -43,9 +44,11 @@ namespace NomaiVR.Hands
         private SteamVR_Skeleton_Poser pointPoser;
         private EVRSkeletalMotionRange rangeOfMotion = EVRSkeletalMotionRange.WithoutController;
         private FollowTarget followPose;
+        private SteamVR_Behaviour_Pose poseDriver;
         private float closestPointable = float.PositiveInfinity;
         private float currentPointAmmount = 0.0f;
         private float currentPointBlendVelocity = 0.0f;
+        private const float pointBlendCutoff = 0.001f;
 
         internal enum EHandState
         {
@@ -58,40 +61,52 @@ namespace NomaiVR.Hands
         {
             SetUpModel();
             SetUpVrPose();
+            UpdateSmoothing();
 
             Initialized?.Invoke();
 
+            ModSettings.OnConfigChange += UpdateSmoothing;
             GlobalMessenger.AddListener("SuitUp", OnSuitChanged);
             GlobalMessenger.AddListener("RemoveSuit", OnSuitChanged);
             GlobalMessenger.AddListener("SimulationEnter", OnSimulationEnter);
             GlobalMessenger.AddListener("SimulationExit", OnSimulationExit);
         }
 
-        private void Update()
+        private void UpdateSmoothing()
         {
-            if (VRToolSwapper.InteractingHand == this)
+            if (followPose == null) return;
+            var smooth = Mathf.Max(0f, ModSettings.HandSmoothing);
+            followPose.PositionSmoothTime = smooth;
+            followPose.RotationSmoothTime = smooth;
+        }
+
+        private void OnPoseUpdated(SteamVR_Behaviour_Pose fromAction, SteamVR_Input_Sources fromSource)
+        {
+            if (followPose != null)
             {
-                followPose.PositionSmoothTime = 0.1f;
-                followPose.RotationSmoothTime = 0.1f;
-            }
-            else
-            {
-                followPose.PositionSmoothTime = 0.02f;
-                followPose.RotationSmoothTime = 0.02f;
+                followPose.UpdateTransform();
             }
         }
 
         internal void LateUpdate()
         {
             var pointAmmount = 1f - Mathf.Clamp(closestPointable / minimumPointDistance, 0, 1);
-            currentPointAmmount = MathHelper.SmoothDamp(currentPointAmmount, pointAmmount, ref currentPointBlendVelocity, 0.05f);
-            if (currentPointAmmount > float.Epsilon && handState != EHandState.Holding)
+            if (pointAmmount > 0f || currentPointAmmount > pointBlendCutoff)
             {
-                var pointSnapshot = pointPoser.GetBlendedPose(skeleton, skeleton.BonePositions, skeleton.BoneRotations);
-                for (var i = 0; i < pointSnapshot.bonePositions.Length; i++)
-                    skeleton.BlendBonePosition(i, pointSnapshot.bonePositions[i], currentPointAmmount);
-                for (var i = 0; i < pointSnapshot.boneRotations.Length; i++)
-                    skeleton.BlendBoneRotation(i, pointSnapshot.boneRotations[i], currentPointAmmount);
+                currentPointAmmount = MathHelper.SmoothDamp(currentPointAmmount, pointAmmount, ref currentPointBlendVelocity, 0.05f);
+                if (currentPointAmmount <= pointBlendCutoff && pointAmmount <= 0f)
+                {
+                    currentPointAmmount = 0f;
+                    currentPointBlendVelocity = 0f;
+                }
+                else if (handState != EHandState.Holding)
+                {
+                    var pointSnapshot = pointPoser.GetBlendedPose(skeleton, skeleton.BonePositions, skeleton.BoneRotations);
+                    for (var i = 0; i < pointSnapshot.bonePositions.Length; i++)
+                        skeleton.BlendBonePosition(i, pointSnapshot.bonePositions[i], currentPointAmmount);
+                    for (var i = 0; i < pointSnapshot.boneRotations.Length; i++)
+                        skeleton.BlendBoneRotation(i, pointSnapshot.boneRotations[i], currentPointAmmount);
+                }
             }
 
             closestPointable = float.PositiveInfinity;
@@ -99,6 +114,11 @@ namespace NomaiVR.Hands
 
         internal void OnDestroy()
         {
+            ModSettings.OnConfigChange -= UpdateSmoothing;
+            if (poseDriver != null)
+            {
+                poseDriver.onTransformUpdatedEvent -= OnPoseUpdated;
+            }
             GlobalMessenger.RemoveListener("SuitUp", OnSuitChanged);
             GlobalMessenger.RemoveListener("RemoveSuit", OnSuitChanged);
             GlobalMessenger.RemoveListener("SimulationEnter", OnSimulationEnter);
@@ -168,7 +188,7 @@ namespace NomaiVR.Hands
 
             var toAssign = shader.Select(x => Shader.Find(x)).ToArray();
             for (var i = 0; i < renderer.materials.Length; i++)
-                renderer.materials[i].shader = toAssign[Mathf.Clamp(i, 0, toAssign.Length)];
+                renderer.materials[i].shader = toAssign[Mathf.Clamp(i, 0, toAssign.Length - 1)];
         }
 
         private void SetUpModel(Transform model)
@@ -395,13 +415,15 @@ namespace NomaiVR.Hands
             poseObject.transform.SetParent(transform.parent, false);
             followPose = gameObject.AddComponent<FollowTarget>();
             followPose.Target = poseObject.transform;
-            followPose.PositionSmoothTime = 0.05f;
-            followPose.RotationSmoothTime = 0.05f;
+            followPose.UseLocalSpace = true;
+            followPose.PositionSmoothTime = 0f;
+            followPose.RotationSmoothTime = 0f;
             
             poseObject.SetActive(false);
 
-            var poseDriver = poseObject.AddComponent<SteamVR_Behaviour_Pose>();
+            poseDriver = poseObject.AddComponent<SteamVR_Behaviour_Pose>();
             poseDriver.poseAction = pose;
+            poseDriver.onTransformUpdatedEvent += OnPoseUpdated;
 
             poseObject.SetActive(true);
         }

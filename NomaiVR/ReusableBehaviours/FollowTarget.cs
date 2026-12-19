@@ -16,10 +16,12 @@ namespace NomaiVR.ReusableBehaviours
         public Quaternion LocalRotation = Quaternion.identity;
         public float PositionSmoothTime;
         public float RotationSmoothTime;
+        public bool UseLocalSpace;
         public UpdateType updateType = UpdateType.LateUpdate;
         private Quaternion rotationVelocity;
         private Vector3 positionVelocity;
         private Camera mainCamera;
+        private int lastSmoothFrame = -1;
 
         private void Start()
         {
@@ -55,16 +57,43 @@ namespace NomaiVR.ReusableBehaviours
             Camera.onPreCull -= HandleCameraPrecull;
         }
 
-        private void UpdateTransform()
+        public void UpdateTransform()
         {
+            if (!Target) return;
+
+            var smoothPos = PositionSmoothTime > 0f;
+            var smoothRot = RotationSmoothTime > 0f;
+            if ((smoothPos || smoothRot) && lastSmoothFrame == Time.frameCount)
+            {
+                return;
+            }
+            if (smoothPos || smoothRot)
+            {
+                lastSmoothFrame = Time.frameCount;
+            }
+
+            if (UseLocalSpace)
+            {
+                var targetLocalRotation = Target.localRotation * LocalRotation;
+                transform.localRotation = smoothRot
+                    ? MathHelper.SmoothDamp(transform.localRotation, targetLocalRotation, ref rotationVelocity, RotationSmoothTime)
+                    : targetLocalRotation;
+
+                var targetLocalPosition = Target.localPosition + Target.localRotation * LocalPosition;
+                transform.localPosition = smoothPos
+                    ? MathHelper.SmoothDamp(transform.localPosition, targetLocalPosition, ref positionVelocity, PositionSmoothTime)
+                    : targetLocalPosition;
+                return;
+            }
+
             var targetRotation = Target.rotation * LocalRotation;
-            transform.rotation = RotationSmoothTime > 0
+            transform.rotation = smoothRot
                 ? MathHelper.SmoothDamp(transform.rotation, targetRotation, ref rotationVelocity, RotationSmoothTime)
                 : targetRotation;
 
             var targetPosition = Target.TransformPoint(LocalPosition);
-            transform.position = PositionSmoothTime > 0
-                ? MathHelper.SmoothDamp(transform.position, targetPosition, ref positionVelocity, RotationSmoothTime)
+            transform.position = smoothPos
+                ? MathHelper.SmoothDamp(transform.position, targetPosition, ref positionVelocity, PositionSmoothTime)
                 : targetPosition;
         }
     }

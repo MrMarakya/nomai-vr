@@ -33,9 +33,16 @@ namespace NomaiVR.Hands
             private OWMenuInputModule inputModule;
             private DialogueBoxVer2 dialogueBox;
             private PointerModelExposed fakePointer;
+            private Camera cachedMainCamera;
+            private Material cachedLineMaterial;
+            private float lastLineLength = -1f;
+            private bool? lastLineBright;
+            private int uiLayerMask;
 
             internal void Start()
             {
+                uiLayerMask = LayerMask.GetMask("UI");
+                cachedMainCamera = CameraHelper.GetPlayerMainCamera();
                 SetUpLaserObject();
                 SetUpOffHandLaser();
                 ToDominantHand();
@@ -90,10 +97,17 @@ namespace NomaiVR.Hands
                     }
 
                     //Send fake events
-                    fakePointer.screenPosition = Camera.main.WorldToScreenPoint(raycast.point);
-                    fakePointer.leftButton.isPressed = SteamVR_Actions._default.UISelect.stateDown;
-                    fakePointer.changedThisFrame = SteamVR_Actions._default.UISelect.stateDown;
-                    inputModule.ProcessPointer(ref fakePointer);
+                    if (cachedMainCamera == null)
+                    {
+                        cachedMainCamera = CameraHelper.GetActiveMainCamera();
+                    }
+                    if (cachedMainCamera != null)
+                    {
+                        fakePointer.screenPosition = cachedMainCamera.WorldToScreenPoint(raycast.point);
+                        fakePointer.leftButton.isPressed = SteamVR_Actions._default.UISelect.stateDown;
+                        fakePointer.changedThisFrame = SteamVR_Actions._default.UISelect.stateDown;
+                        inputModule.ProcessPointer(ref fakePointer);
+                    }
                 }
             }
 
@@ -104,14 +118,23 @@ namespace NomaiVR.Hands
 
             private void HandleDialogueOptionHit(DialogueOptionUI dialogueOption)
             {
-                if (dialogueBox._revealingOptions)
+                if (dialogueBox == null || dialogueBox._revealingOptions)
+                {
+                    return;
+                }
+                var options = dialogueBox._optionsUIElements;
+                var newIndex = options.IndexOf(dialogueOption);
+                if (newIndex < 0)
                 {
                     return;
                 }
                 var selectedOption = dialogueBox.GetSelectedOption();
-                var options = dialogueBox._optionsUIElements;
+                if (selectedOption == newIndex)
+                {
+                    return;
+                }
                 options[selectedOption].SetSelected(false);
-                dialogueBox._selectedOption = options.IndexOf(dialogueOption);
+                dialogueBox._selectedOption = newIndex;
                 dialogueOption.SetSelected(true);
             }
 
@@ -140,6 +163,7 @@ namespace NomaiVR.Hands
                 lineRenderer.endWidth = 0.001f;
                 lineRenderer.endColor = new Color(1, 1, 1, 0.3f);
                 lineRenderer.startColor = Color.clear;
+                cachedLineMaterial = lineRenderer.material;
             }
 
             private void SetUpFirstPersonManipulator()
@@ -175,22 +199,34 @@ namespace NomaiVR.Hands
 
             private void SetLineLength(float length)
             {
+                if (Mathf.Approximately(lastLineLength, length))
+                {
+                    return;
+                }
+                lastLineLength = length;
                 lineRenderer.SetPosition(1, Vector3.forward * length);
-
             }
 
             private void UpdateLineAppearance()
             {
-                SetLineLength(InputHelper.IsUIInteractionMode(true) ? menuLineLength : gameLineLength);
-                
-                if (InputHelper.IsUIInteractionMode(true) || HasFocusedInteractible())
+                var isUiMode = InputHelper.IsUIInteractionMode(true);
+                SetLineLength(isUiMode ? menuLineLength : gameLineLength);
+
+                var isBright = isUiMode || HasFocusedInteractible();
+                if (lastLineBright == isBright || cachedLineMaterial == null)
                 {
-                    lineRenderer.material.shader = brightShader;
-                    lineRenderer.material.SetColor(color, brightColor);
+                    return;
+                }
+                lastLineBright = isBright;
+
+                if (isBright)
+                {
+                    cachedLineMaterial.shader = brightShader;
+                    cachedLineMaterial.SetColor(color, brightColor);
                 }
                 else
                 {
-                    lineRenderer.material.shader = fadedShader;
+                    cachedLineMaterial.shader = fadedShader;
                 }
             }
 
@@ -218,7 +254,7 @@ namespace NomaiVR.Hands
                     return default;
                 }
 
-                Physics.Raycast(Laser.position, Laser.forward, out var hit, distance, LayerMask.GetMask("UI"));
+                Physics.Raycast(Laser.position, Laser.forward, out var hit, distance, uiLayerMask);
 
                 return hit;
             }
@@ -299,19 +335,43 @@ namespace NomaiVR.Hands
 
                 private static Quaternion cameraRotation;
                 private static Vector3 cameraPosition;
+                private static int cameraMoveDepth;
 
                 private static void MoveCameraToLaser()
                 {
-                    var camera = Locator.GetPlayerCamera().transform;
-                    cameraRotation = camera.rotation;
-                    cameraPosition = camera.position;
+                    var playerCam = Locator.GetPlayerCamera();
+                    if (playerCam == null || Laser == null)
+                    {
+                        return;
+                    }
+                    var camera = playerCam.transform;
+                    if (cameraMoveDepth == 0)
+                    {
+                        cameraRotation = camera.rotation;
+                        cameraPosition = camera.position;
+                    }
+                    cameraMoveDepth++;
                     camera.position = Laser.position;
                     camera.forward = Laser.forward;
                 }
 
                 private static void ResetCamera()
                 {
-                    var camera = Locator.GetPlayerCamera().transform;
+                    if (cameraMoveDepth <= 0)
+                    {
+                        return;
+                    }
+                    cameraMoveDepth--;
+                    if (cameraMoveDepth > 0)
+                    {
+                        return;
+                    }
+                    var playerCam = Locator.GetPlayerCamera();
+                    if (playerCam == null)
+                    {
+                        return;
+                    }
+                    var camera = playerCam.transform;
                     camera.position = cameraPosition;
                     camera.rotation = cameraRotation;
                 }

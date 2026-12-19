@@ -26,6 +26,11 @@ namespace NomaiVR.ModConfig
         float MarkersOpacity { get; }
         float LookArrowOpacity { get; }
         bool HudSmoothFollow { get; }
+        float HandSmoothing { get; }
+        string PhysicsUpdateRate { get; }
+        bool DisableAmbientOcclusion { get; }
+        bool DisableBloom { get; }
+        bool HideDesktopMirror { get; }
 
         void Configure();
     }

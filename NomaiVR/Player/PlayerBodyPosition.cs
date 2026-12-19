@@ -27,10 +27,14 @@ namespace NomaiVR.Player
             private static readonly SteamVR_Action_Vector2 turnAction = SteamVR_Actions._default.Look;
             private static readonly float snapTurnInputThreshold = 0.15f;
             private static bool isSnapTurnInCooldown = false;
-            private float lastTurnTime;
+            private static float lastTurnTime;
+            private static readonly int runSpeedXHash = Animator.StringToHash("RunSpeedX");
+            private static readonly int runSpeedYHash = Animator.StringToHash("RunSpeedY");
 
             internal void Start()
             {
+                isSnapTurnInCooldown = false;
+                lastTurnTime = 0f;
                 // This component is messing with our ability to read the VR camera's rotation.
                 // Seems to be responsible for controlling the camera rotation with the mouse / joystick.
                 var playerCameraController = Camera.main.GetComponent<PlayerCameraController>();
@@ -108,7 +112,6 @@ namespace NomaiVR.Player
                     if (isSnapTurnInCooldown && Time.time - lastTurnTime > 0.05f && Mathf.Abs(turnAction.axis.x) < snapTurnInputThreshold)
                     {
                         isSnapTurnInCooldown = false;
-                        lastTurnTime = Time.time;
                     }
                 }
             }
@@ -143,8 +146,8 @@ namespace NomaiVR.Player
 
                 private static void PatchTurning(Action<Quaternion> rotationSetter)
                 {
-                    var runSpeedX = playerAnimator.GetFloat("RunSpeedX");
-                    var runSpeedY = playerAnimator.GetFloat("RunSpeedY");
+                    var runSpeedX = playerAnimator.GetFloat(runSpeedXHash);
+                    var runSpeedY = playerAnimator.GetFloat(runSpeedYHash);
                     var isStoppedOnGround = playerController.IsGrounded() && (runSpeedX + runSpeedY == 0);
                     var isControllerOriented = !(isStoppedOnGround) && ModSettings.ControllerOrientedMovement;
 
@@ -161,6 +164,7 @@ namespace NomaiVR.Player
                         if (!isSnapTurnInCooldown && Mathf.Abs(turnInput) > snapTurnInputThreshold)
                         {
                             isSnapTurnInCooldown = true;
+                            lastTurnTime = Time.time;
                             float sign = Mathf.Sign(turnInput);
                             Quaternion snapRotation = Quaternion.AngleAxis(GetSnapTurnIncrement() * sign, playerBody.transform.up);
                             var fromToSnap = Quaternion.FromToRotation(playerBody.transform.forward, snapRotation * playerBody.transform.forward);
@@ -196,7 +200,7 @@ namespace NomaiVR.Player
                     }
                     else
                     {
-                        var maxDegreesDelta = magnitude * 3f;
+                        var maxDegreesDelta = magnitude * 180f * Time.deltaTime;
                         playArea.rotation = Quaternion.RotateTowards(playArea.rotation, inverseRotation, maxDegreesDelta);
                         rotationSetter(Quaternion.RotateTowards(playerBody.transform.rotation, targetRotation, maxDegreesDelta));
                     }

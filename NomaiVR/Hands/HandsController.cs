@@ -23,6 +23,8 @@ namespace NomaiVR.Hands
             public static Transform LeftHand;
             public static Hand LeftHandBehaviour;
             private Transform wrapper;
+            private Transform cachedMainCameraTransform;
+            private bool isInGame;
 
             internal void Start()
             {
@@ -31,13 +33,23 @@ namespace NomaiVR.Hands
                     SetUpWrapperTitle();
                 }
 
-                if (SceneHelper.IsInGame())
+                isInGame = SceneHelper.IsInGame();
+                if (isInGame)
                 {
                     SetUpWrapperInGame();
                     HideBody();
+                    Application.onBeforeRender += SyncWrapperPosition;
                 }
 
                 SetUpHands();
+            }
+
+            internal void OnDestroy()
+            {
+                if (isInGame)
+                {
+                    Application.onBeforeRender -= SyncWrapperPosition;
+                }
             }
 
             private void SetUpWrapperTitle()
@@ -72,10 +84,12 @@ namespace NomaiVR.Hands
 
             private void SetUpWrapperInGame()
             {
+                var mainCam = CameraHelper.GetPlayerMainCamera();
+                cachedMainCameraTransform = mainCam != null ? mainCam.transform : null;
                 wrapper = new GameObject("VrGameStage").transform;
-                wrapper.parent = Camera.main.transform.parent;
+                wrapper.parent = cachedMainCameraTransform.parent;
                 wrapper.localRotation = Quaternion.identity;
-                wrapper.localPosition = Camera.main.transform.localPosition;
+                wrapper.localPosition = cachedMainCameraTransform.localPosition;
             }
 
             private void SetUpHands()
@@ -138,12 +152,26 @@ namespace NomaiVR.Hands
                 withSuit.Find("Traveller_Mesh_v01:PlayerSuit_RightArm").gameObject.SetActive(false);
             }
 
-            internal void Update()
+            private void SyncWrapperPosition()
             {
-                if (SceneHelper.IsInGame() && wrapper && Camera.main)
+                if (!isInGame || !wrapper)
                 {
-                    wrapper.localPosition = Camera.main.transform.localPosition - InputTracking.GetLocalPosition(XRNode.CenterEye);
+                    return;
                 }
+
+                if (!cachedMainCameraTransform)
+                {
+                    var mainCam = CameraHelper.GetPlayerMainCamera();
+                    if (!mainCam) return;
+                    cachedMainCameraTransform = mainCam.transform;
+                }
+
+                wrapper.localPosition = cachedMainCameraTransform.localPosition - InputTracking.GetLocalPosition(XRNode.CenterEye);
+            }
+
+            internal void LateUpdate()
+            {
+                SyncWrapperPosition();
             }
         }
     }

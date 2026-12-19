@@ -139,6 +139,44 @@
       "yes": "Unlocked",
       "no": "Locked"
     },
+    "handSmoothing": {
+      "type": "slider",
+      "value": 0,
+      "min": 0,
+      "max": 0.08,
+      "title": "Hand tracking smoothing (0 = instant 1:1)"
+    },
+    "physicsUpdateRate": {
+      "type": "selector",
+      "value": "72 Hz",
+      "options": [
+        "60 Hz",
+        "72 Hz",
+        "Auto (HMD)"
+      ],
+      "title": "Physics update rate cap"
+    },
+    "disableAmbientOcclusion": {
+      "type": "toggle",
+      "value": true,
+      "title": "Disable Ambient Occlusion (VR FPS boost)",
+      "yes": "Disabled",
+      "no": "Game default"
+    },
+    "disableBloom": {
+      "type": "toggle",
+      "value": false,
+      "title": "Disable Bloom (extra VR FPS boost)",
+      "yes": "Disabled",
+      "no": "Game default"
+    },
+    "hideDesktopMirror": {
+      "type": "toggle",
+      "value": false,
+      "title": "Disable desktop mirror window",
+      "yes": "Hidden",
+      "no": "Shown"
+    },
     "debug": {
       "type": "toggle",
       "value": false,

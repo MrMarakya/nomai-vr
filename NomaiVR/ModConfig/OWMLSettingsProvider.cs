@@ -27,11 +27,33 @@ namespace NomaiVR.ModConfig
         public float MarkersOpacity { get; private set; }
         public float LookArrowOpacity { get; private set; }
         public bool HudSmoothFollow { get; private set; } = true;
+        public float HandSmoothing { get; private set; } = 0f;
+        public string PhysicsUpdateRate { get; private set; } = "72 Hz";
+        public bool DisableAmbientOcclusion { get; private set; } = true;
+        public bool DisableBloom { get; private set; } = false;
+        public bool HideDesktopMirror { get; private set; } = false;
 
         private readonly IModConfig config;
         public OwmlSettingsProvider(IModConfig config)
         {
             this.config = config;
+        }
+
+        private T GetSettingOrDefault<T>(string key, T fallback)
+        {
+            try
+            {
+                if (config.Settings != null && config.Settings.ContainsKey(key))
+                {
+                    return config.GetSettingsValue<T>(key);
+                }
+            }
+            catch
+            {
+                // Fall back safely when upgrading from an older config.json
+            }
+
+            return fallback;
         }
 
         public void Configure()
@@ -55,6 +77,11 @@ namespace NomaiVR.ModConfig
             HudOpacity = config.GetSettingsValue<float>("hudOpacity");
             MarkersOpacity = config.GetSettingsValue<float>("markersOpacity");
             LookArrowOpacity = config.GetSettingsValue<float>("lookArrowOpacity");
+            HandSmoothing = GetSettingOrDefault("handSmoothing", 0f);
+            PhysicsUpdateRate = GetSettingOrDefault("physicsUpdateRate", "72 Hz");
+            DisableAmbientOcclusion = GetSettingOrDefault("disableAmbientOcclusion", true);
+            DisableBloom = GetSettingOrDefault("disableBloom", false);
+            HideDesktopMirror = GetSettingOrDefault("hideDesktopMirror", false);
 
             // OWML doesn't support negative slider values so I subtract it here.
             ToolbeltHeight = config.GetSettingsValue<float>("toolbeltHeight") - 1f;

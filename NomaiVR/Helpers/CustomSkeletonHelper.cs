@@ -11,7 +11,7 @@ namespace NomaiVR.Helpers
         public Finger[] fingers;
         public Thumb[] thumbs;
 
-        private void Update()
+        private void LateUpdate()
         {
             for (var fingerIndex = 0; fingerIndex < fingers.Length; fingerIndex++)
             {

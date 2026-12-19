@@ -28,6 +28,11 @@ namespace NomaiVR.ModConfig
         public static float MarkersOpacity => settingsProvider.MarkersOpacity;
         public static float LookArrowOpacity => settingsProvider.LookArrowOpacity;
         public static bool HudSmoothFollow => settingsProvider.HudSmoothFollow;
+        public static float HandSmoothing => settingsProvider.HandSmoothing;
+        public static string PhysicsUpdateRate => settingsProvider.PhysicsUpdateRate;
+        public static bool DisableAmbientOcclusion => settingsProvider.DisableAmbientOcclusion;
+        public static bool DisableBloom => settingsProvider.DisableBloom;
+        public static bool HideDesktopMirror => settingsProvider.HideDesktopMirror;
 
         public static void SetProvider(IModSettingProvider provider)
         {
