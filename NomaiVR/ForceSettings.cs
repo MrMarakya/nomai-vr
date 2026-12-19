@@ -51,7 +51,7 @@ namespace NomaiVR
                 if (ModSettings.ForceAnisotropicFiltering)
                 {
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
-                    Texture.SetGlobalAnisotropicFilteringLimits(8, 16);
+                    Texture.SetGlobalAnisotropicFilteringLimits(4, 16);
                 }
                 else
                 {
@@ -99,8 +99,9 @@ namespace NomaiVR
 
                 private static void UpdateOwTimestep()
                 {
-                    // Prevent SteamVR_Render.Update from resetting maxQueuedFrames to -1 (2-3 frames of GPU queue latency).
-                    QualitySettings.maxQueuedFrames = 1;
+                    // Keep SteamVR_Render's `QualitySettings.maxQueuedFrames = -1` untouched:
+                    // forcing `maxQueuedFrames = 1` in Unity DX11 VR serializes CPU and GPU every
+                    // frame and causes a hard drop to half-rate (45 FPS at 90 Hz) even on Low.
                     Time.maximumDeltaTime = 0.05f;
 
                     var rateMode = ModSettings.PhysicsUpdateRate;
