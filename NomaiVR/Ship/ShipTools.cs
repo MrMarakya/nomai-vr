@@ -18,6 +18,11 @@ namespace NomaiVR.Ship
                 mapGridRenderer = FindObjectOfType<MapController>()._gridRenderer.transform;
             }
 
+            internal void LateUpdate()
+            {
+                Patch.EnsureCameraRestored();
+            }
+
             public class Patch : NomaiVRPatch
             {
                 public override void ApplyPatches()
@@ -90,11 +95,13 @@ namespace NomaiVR.Ship
 
                 private static Vector3 cameraPosition;
                 private static Quaternion cameraRotation;
+                private static Transform movedCameraTransform;
                 private static bool cameraMoved;
 
                 private static void PreFindFrame(ReferenceFrameTracker __instance)
                 {
                     cameraMoved = false;
+                    movedCameraTransform = null;
                     if (__instance._isLandingView || __instance._activeCam == null)
                     {
                         return;
@@ -106,6 +113,7 @@ namespace NomaiVR.Ship
                         if (mapGridRenderer == null) return;
                         cameraPosition = activeCam.position;
                         cameraRotation = activeCam.rotation;
+                        movedCameraTransform = activeCam;
                         cameraMoved = true;
 
                         var up = mapGridRenderer.up;
@@ -117,6 +125,7 @@ namespace NomaiVR.Ship
                         if (LaserPointer.Behaviour.Laser == null) return;
                         cameraPosition = activeCam.position;
                         cameraRotation = activeCam.rotation;
+                        movedCameraTransform = activeCam;
                         cameraMoved = true;
 
                         activeCam.position = LaserPointer.Behaviour.Laser.position;
@@ -132,16 +141,27 @@ namespace NomaiVR.Ship
                 private static ReferenceFrame PostFindFrame(ReferenceFrame __result, ReferenceFrameTracker __instance)
                 {
                     if (!cameraMoved) return __result;
-                    cameraMoved = false;
-
-                    if (__instance._activeCam != null)
-                    {
-                        var activeCam = __instance._activeCam.transform;
-                        activeCam.position = cameraPosition;
-                        activeCam.rotation = cameraRotation;
-                    }
+                    RestoreCamera(__instance != null && __instance._activeCam != null ? __instance._activeCam.transform : null);
 
                     return LaserPointer.Behaviour.HasFocusedInteractible() ? __instance._currentReferenceFrame : __result;
+                }
+
+                internal static void EnsureCameraRestored()
+                {
+                    if (!cameraMoved) return;
+                    RestoreCamera(null);
+                }
+
+                private static void RestoreCamera(Transform fallbackCam)
+                {
+                    cameraMoved = false;
+                    var cam = movedCameraTransform != null ? movedCameraTransform : fallbackCam;
+                    movedCameraTransform = null;
+                    if (cam != null)
+                    {
+                        cam.position = cameraPosition;
+                        cam.rotation = cameraRotation;
+                    }
                 }
             }
         }

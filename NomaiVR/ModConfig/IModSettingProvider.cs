@@ -28,6 +28,8 @@ namespace NomaiVR.ModConfig
         bool HudSmoothFollow { get; }
         float HandSmoothing { get; }
         string PhysicsUpdateRate { get; }
+        string VrShadowOptimization { get; }
+        float VrRenderScale { get; }
         bool DisableAmbientOcclusion { get; }
         bool DisableBloom { get; }
         bool HideDesktopMirror { get; }

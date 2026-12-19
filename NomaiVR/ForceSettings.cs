@@ -13,9 +13,17 @@ namespace NomaiVR
 
         public class Behaviour : MonoBehaviour
         {
+            private static bool hasBaseQualitySettings;
+            private static int baseShadowCascades;
+            private static ShadowResolution baseShadowResolution;
+            private static float baseShadowDistance;
+            private static int basePixelLightCount;
+            private static float baseLodBias;
+
             internal void Awake()
             {
                 SteamVR_Settings.instance.legacyMixedRealityCamera = false;
+                CaptureBaseQualitySettings();
                 UpdateGameLogging();
                 ApplyRuntimeSettings();
                 ModSettings.OnConfigChange += UpdateGameLogging;
@@ -29,6 +37,16 @@ namespace NomaiVR
             {
                 ModSettings.OnConfigChange -= UpdateGameLogging;
                 ModSettings.OnConfigChange -= ApplyRuntimeSettings;
+            }
+
+            private static void CaptureBaseQualitySettings()
+            {
+                baseShadowCascades = QualitySettings.shadowCascades;
+                baseShadowResolution = QualitySettings.shadowResolution;
+                baseShadowDistance = QualitySettings.shadowDistance;
+                basePixelLightCount = QualitySettings.pixelLightCount;
+                baseLodBias = QualitySettings.lodBias;
+                hasBaseQualitySettings = true;
             }
 
             private static void UnlockMouse()
@@ -48,8 +66,54 @@ namespace NomaiVR
                 XRSettings.showDeviceView = !ModSettings.HideDesktopMirror;
                 Time.maximumDeltaTime = 0.05f;
 
+                var targetRenderScale = Mathf.Clamp(ModSettings.VrRenderScale, 0.5f, 1.5f);
+                if (!Mathf.Approximately(XRSettings.eyeTextureResolutionScale, targetRenderScale))
+                {
+                    XRSettings.eyeTextureResolutionScale = targetRenderScale;
+                }
+
+                ApplyShadowOptimization();
+
                 var rateMode = ModSettings.PhysicsUpdateRate;
                 SteamVR_Settings.instance.lockPhysicsUpdateRateToRenderFrequency = rateMode == "Auto (HMD)";
+            }
+
+            private static void ApplyShadowOptimization()
+            {
+                if (!hasBaseQualitySettings)
+                {
+                    CaptureBaseQualitySettings();
+                }
+
+                var mode = ModSettings.VrShadowOptimization;
+                if (mode == "Performance")
+                {
+                    QualitySettings.shadowCascades = Mathf.Min(baseShadowCascades, 2);
+                    QualitySettings.shadowResolution = baseShadowResolution > ShadowResolution.Low
+                        ? ShadowResolution.Low
+                        : baseShadowResolution;
+                    QualitySettings.shadowDistance = baseShadowDistance * 0.65f;
+                    QualitySettings.pixelLightCount = Mathf.Min(basePixelLightCount, 2);
+                    QualitySettings.lodBias = Mathf.Min(baseLodBias, 0.85f);
+                }
+                else if (mode == "Balanced")
+                {
+                    QualitySettings.shadowCascades = Mathf.Min(baseShadowCascades, 2);
+                    QualitySettings.shadowResolution = baseShadowResolution > ShadowResolution.Medium
+                        ? ShadowResolution.Medium
+                        : baseShadowResolution;
+                    QualitySettings.shadowDistance = baseShadowDistance;
+                    QualitySettings.pixelLightCount = basePixelLightCount;
+                    QualitySettings.lodBias = baseLodBias;
+                }
+                else
+                {
+                    QualitySettings.shadowCascades = baseShadowCascades;
+                    QualitySettings.shadowResolution = baseShadowResolution;
+                    QualitySettings.shadowDistance = baseShadowDistance;
+                    QualitySettings.pixelLightCount = basePixelLightCount;
+                    QualitySettings.lodBias = baseLodBias;
+                }
             }
 
             private static void SetResolution()
@@ -88,8 +152,9 @@ namespace NomaiVR
 
                 private static void UpdateOwTimestep()
                 {
-                    // Prevent SteamVR_Render.Update from resetting maxQueuedFrames to -1 (2-3 frames of GPU queue latency).
-                    QualitySettings.maxQueuedFrames = 1;
+                    // Keep SteamVR_Render's `QualitySettings.maxQueuedFrames = -1` untouched:
+                    // forcing `maxQueuedFrames = 1` in Unity DX11 VR serializes CPU and GPU every
+                    // frame and causes a hard drop to half-rate (45 FPS at 90 Hz).
                     Time.maximumDeltaTime = 0.05f;
 
                     var rateMode = ModSettings.PhysicsUpdateRate;
@@ -117,6 +182,8 @@ namespace NomaiVR
                 {
                     SetResolution();
                     SetFov();
+                    CaptureBaseQualitySettings();
+                    ApplyRuntimeSettings();
                 }
             }
         }

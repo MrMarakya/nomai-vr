@@ -19,6 +19,8 @@ namespace NomaiVR.UI
         {
             private static Text text;
             private Canvas canvas;
+            private Transform cachedPlayerCameraTransform;
+            private float nextRaycastTime;
 
             internal void Start()
             {
@@ -158,8 +160,14 @@ namespace NomaiVR.UI
                     return;
                 }
 
-                var camera = Locator.GetPlayerCamera().transform;
-                var isHit = Physics.Raycast(camera.position, camera.forward, out var hit, 5f, OWLayerMask.blockableInteractMask);
+                if (cachedPlayerCameraTransform == null)
+                {
+                    var playerCam = Locator.GetPlayerCamera();
+                    if (playerCam == null) return;
+                    cachedPlayerCameraTransform = playerCam.transform;
+                }
+
+                var isHit = Physics.Raycast(cachedPlayerCameraTransform.position, cachedPlayerCameraTransform.forward, out var hit, 5f, OWLayerMask.blockableInteractMask);
                 if (!isHit)
                 {
                     return;
@@ -223,11 +231,20 @@ namespace NomaiVR.UI
 
             private static void UpdateWakeUpPrompt()
             {
+                var isSleeping = OWTime.IsPaused(OWTime.PauseType.Sleeping);
+                var isShowingText = IsShowing(GestureText.WakeUp);
+                if (!isSleeping)
+                {
+                    if (isShowingText)
+                    {
+                        SetText(GestureText.None);
+                    }
+                    return;
+                }
+
                 var hand = HandsController.Behaviour.DominantHand;
                 var isLookingAtHand = hand != null && CameraHelper.IsOnScreen(hand.position);
-                var isSleeping = OWTime.IsPaused(OWTime.PauseType.Sleeping);
-                var shouldShowText = !isLookingAtHand && isSleeping;
-                var isShowingText = IsShowing(GestureText.WakeUp);
+                var shouldShowText = !isLookingAtHand;
 
                 if (!isShowingText && shouldShowText)
                 {
@@ -246,7 +263,11 @@ namespace NomaiVR.UI
                     return;
                 }
                 UpdateWakeUpPrompt();
-                UpdateRaycast();
+                if (Time.unscaledTime >= nextRaycastTime)
+                {
+                    nextRaycastTime = Time.unscaledTime + 0.1f;
+                    UpdateRaycast();
+                }
             }
 
             public class Patch : NomaiVRPatch

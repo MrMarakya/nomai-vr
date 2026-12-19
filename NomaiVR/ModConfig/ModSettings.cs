@@ -30,6 +30,8 @@ namespace NomaiVR.ModConfig
         public static bool HudSmoothFollow => settingsProvider.HudSmoothFollow;
         public static float HandSmoothing => settingsProvider.HandSmoothing;
         public static string PhysicsUpdateRate => settingsProvider.PhysicsUpdateRate;
+        public static string VrShadowOptimization => settingsProvider.VrShadowOptimization;
+        public static float VrRenderScale => settingsProvider.VrRenderScale;
         public static bool DisableAmbientOcclusion => settingsProvider.DisableAmbientOcclusion;
         public static bool DisableBloom => settingsProvider.DisableBloom;
         public static bool HideDesktopMirror => settingsProvider.HideDesktopMirror;

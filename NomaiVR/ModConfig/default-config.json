@@ -148,13 +148,30 @@
     },
     "physicsUpdateRate": {
       "type": "selector",
-      "value": "72 Hz",
+      "value": "60 Hz",
       "options": [
         "60 Hz",
         "72 Hz",
         "Auto (HMD)"
       ],
       "title": "Physics update rate cap"
+    },
+    "vrShadowOptimization": {
+      "type": "selector",
+      "value": "Balanced",
+      "options": [
+        "Off",
+        "Balanced",
+        "Performance"
+      ],
+      "title": "VR shadow & lighting optimization (major FPS boost)"
+    },
+    "vrRenderScale": {
+      "type": "slider",
+      "value": 1,
+      "min": 0.7,
+      "max": 1.15,
+      "title": "VR render resolution scale (lower = higher FPS)"
     },
     "disableAmbientOcclusion": {
       "type": "toggle",
@@ -165,14 +182,14 @@
     },
     "disableBloom": {
       "type": "toggle",
-      "value": false,
+      "value": true,
       "title": "Disable Bloom (extra VR FPS boost)",
       "yes": "Disabled",
       "no": "Game default"
     },
     "hideDesktopMirror": {
       "type": "toggle",
-      "value": false,
+      "value": true,
       "title": "Disable desktop mirror window",
       "yes": "Hidden",
       "no": "Shown"

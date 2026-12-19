@@ -2,6 +2,7 @@
 using NomaiVR.Helpers;
 using NomaiVR.Input.ActionInputs;
 using NomaiVR.Tools;
+using UnityEngine;
 using Valve.VR;
 using static InputConsts;
 
@@ -103,19 +104,45 @@ namespace NomaiVR.Input
             return returnAction;
         }
 
+        private static int cachedFlagsFrame = -1;
+        private static bool cachedUseShipToolsMap;
+        private static bool cachedUseFlashLightMap;
+        private static bool cachedUseToolsMap;
+
+        public static void InvalidateModeCache()
+        {
+            cachedFlagsFrame = -1;
+        }
+
+        private static void EnsureModeFlagsCached()
+        {
+            var frame = Time.frameCount;
+            if (cachedFlagsFrame == frame)
+            {
+                return;
+            }
+            cachedFlagsFrame = frame;
+            cachedUseShipToolsMap = OWInput.IsInputMode(InputMode.ShipCockpit);
+            cachedUseFlashLightMap = FlashlightGesture.Instance != null && FlashlightGesture.Instance.IsControllingFlashlight();
+            cachedUseToolsMap = SteamVR_Actions.tools.IsActive(SteamVR_Input_Sources.RightHand)
+                                || SteamVR_Actions.tools.IsActive(SteamVR_Input_Sources.LeftHand);
+        }
+
         private static IActionInput TryGetActionInput(InputCommandType commandType)
         {
-            if (ShouldUseShipToolsMap && ShipToolsInputMap.TryGetValue(commandType, out var shipAction))
+            EnsureModeFlagsCached();
+
+            if (cachedUseShipToolsMap && ShipToolsInputMap.TryGetValue(commandType, out var shipAction))
             {
                 return shipAction;
             }
 
-            if (ShouldUseFlashLightMap && FlashLightInputMap.TryGetValue(commandType, out var flashlightAction))
+            if (cachedUseFlashLightMap && FlashLightInputMap.TryGetValue(commandType, out var flashlightAction))
             {
                 return flashlightAction;
             }
 
-            if (ShouldUseToolsMap && ToolsInputMap.TryGetValue(commandType, out var toolAction))
+            if (cachedUseToolsMap && ToolsInputMap.TryGetValue(commandType, out var toolAction))
             {
                 return toolAction;
             }
@@ -123,14 +150,5 @@ namespace NomaiVR.Input
             DefaultInputMap.TryGetValue(commandType, out var actionInput);
             return actionInput;
         }
-
-        private static bool ShouldUseToolsMap => SteamVR_Actions.tools.IsActive(SteamVR_Input_Sources.RightHand)
-                                        || SteamVR_Actions.tools.IsActive(SteamVR_Input_Sources.LeftHand);
-
-        private static bool ShouldUseShipToolsMap =>
-            OWInput.IsInputMode(InputMode.ShipCockpit);
-
-        private static bool ShouldUseFlashLightMap =>
-            FlashlightGesture.Instance != null && FlashlightGesture.Instance.IsControllingFlashlight();
     }
 }

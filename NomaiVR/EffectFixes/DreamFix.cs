@@ -80,9 +80,18 @@ namespace NomaiVR.EffectFixes
             {
                 if (activePostProcessingSettings == null || activePostProcessingSettings._runtimeProfile == null) return;
                 var profile = activePostProcessingSettings._runtimeProfile;
-                profile.screenSpaceReflection.enabled = false;
-                profile.ambientOcclusion.enabled = !ModSettings.DisableAmbientOcclusion && originalAoEnabled;
-                profile.bloom.enabled = !ModSettings.DisableBloom && originalBloomEnabled;
+                if (profile.screenSpaceReflection != null) profile.screenSpaceReflection.enabled = false;
+                if (profile.motionBlur != null) profile.motionBlur.enabled = false;
+                if (profile.depthOfField != null) profile.depthOfField.enabled = false;
+                if (profile.grain != null) profile.grain.enabled = false;
+                if (profile.ambientOcclusion != null)
+                {
+                    profile.ambientOcclusion.enabled = !ModSettings.DisableAmbientOcclusion && originalAoEnabled;
+                }
+                if (profile.bloom != null)
+                {
+                    profile.bloom.enabled = !ModSettings.DisableBloom && originalBloomEnabled;
+                }
             }
 
             public static bool BlitImageEffect(MindProjectorImageEffect __instance, RenderTexture source, RenderTexture destination)

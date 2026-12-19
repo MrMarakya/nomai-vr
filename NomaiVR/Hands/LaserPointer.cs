@@ -111,6 +111,11 @@ namespace NomaiVR.Hands
                 }
             }
 
+            internal void LateUpdate()
+            {
+                Patch.EnsureCameraRestored();
+            }
+
             public static bool HasFocusedInteractible()
             {
                 return manipulator && manipulator.HasFocusedInteractible();
@@ -335,6 +340,7 @@ namespace NomaiVR.Hands
 
                 private static Quaternion cameraRotation;
                 private static Vector3 cameraPosition;
+                private static Transform movedCameraTransform;
                 private static int cameraMoveDepth;
 
                 private static void MoveCameraToLaser()
@@ -344,15 +350,15 @@ namespace NomaiVR.Hands
                     {
                         return;
                     }
-                    var camera = playerCam.transform;
                     if (cameraMoveDepth == 0)
                     {
-                        cameraRotation = camera.rotation;
-                        cameraPosition = camera.position;
+                        movedCameraTransform = playerCam.transform;
+                        cameraRotation = movedCameraTransform.rotation;
+                        cameraPosition = movedCameraTransform.position;
+                        movedCameraTransform.position = Laser.position;
+                        movedCameraTransform.forward = Laser.forward;
                     }
                     cameraMoveDepth++;
-                    camera.position = Laser.position;
-                    camera.forward = Laser.forward;
                 }
 
                 private static void ResetCamera()
@@ -366,12 +372,32 @@ namespace NomaiVR.Hands
                     {
                         return;
                     }
-                    var playerCam = Locator.GetPlayerCamera();
-                    if (playerCam == null)
+                    RestoreSavedCamera();
+                }
+
+                internal static void EnsureCameraRestored()
+                {
+                    if (cameraMoveDepth <= 0)
                     {
                         return;
                     }
-                    var camera = playerCam.transform;
+                    cameraMoveDepth = 0;
+                    RestoreSavedCamera();
+                }
+
+                private static void RestoreSavedCamera()
+                {
+                    var camera = movedCameraTransform;
+                    movedCameraTransform = null;
+                    if (camera == null)
+                    {
+                        var playerCam = Locator.GetPlayerCamera();
+                        camera = playerCam != null ? playerCam.transform : null;
+                    }
+                    if (camera == null)
+                    {
+                        return;
+                    }
                     camera.position = cameraPosition;
                     camera.rotation = cameraRotation;
                 }

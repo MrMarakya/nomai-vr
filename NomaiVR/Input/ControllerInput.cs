@@ -85,6 +85,7 @@ namespace NomaiVR.Input
             {
                 SteamVR_Actions.tools.Deactivate(SteamVR_Input_Sources.LeftHand);
                 SteamVR_Actions.tools.Deactivate(SteamVR_Input_Sources.RightHand);
+                InputMap.InvalidateModeCache();
             }
 
             private static void OnToolEquipped()
@@ -93,6 +94,7 @@ namespace NomaiVR.Input
                 {
                     SteamVR_Actions.tools.Activate(VRToolSwapper.InteractingHand.isLeft ? SteamVR_Input_Sources.LeftHand : SteamVR_Input_Sources.RightHand, 1);
                 }
+                InputMap.InvalidateModeCache();
             }
 
             private static bool GetSimulatedInput(InputCommandType commandType)
