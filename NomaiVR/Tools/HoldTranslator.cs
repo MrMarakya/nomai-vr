@@ -33,7 +33,6 @@ namespace NomaiVR.Tools
                 SetUpLaser(translator);
                 RemoveTextMaterials(translator);
                 SetUpHolster(translatorModel);
-                SetUpLaser(translator);
                 SetUpTranslatorButtons(translator);
 
                 holdable.OnFlipped += (isRight) =>

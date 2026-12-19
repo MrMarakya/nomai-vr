@@ -21,6 +21,7 @@ namespace NomaiVR.Tools
         private Transform hand;
         public Action ONUnequip;
         private const float minHandDistance = 0.3f;
+        private const float minHandDistanceSqr = minHandDistance * minHandDistance;
         private Transform cachedTransform;
 
         public ProximityDetector Detector { get; private set; }
@@ -99,7 +100,7 @@ namespace NomaiVR.Tools
                 Unequip();
         }
 
-        private bool IsHandNear(Transform hand) => (hand.position - cachedTransform.position).sqrMagnitude < minHandDistance;
+        private bool IsHandNear(Transform hand) => (hand.position - cachedTransform.position).sqrMagnitude < minHandDistanceSqr;
 
         private void UpdateDreamVisibility(bool isInDream)
         {

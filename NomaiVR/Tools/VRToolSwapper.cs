@@ -37,9 +37,14 @@ namespace NomaiVR.Tools
 
         public static void Unequip()
         {
+            toolsAllowedToEquip[ToolMode.None] = true;
+            if (ToolHelper.Swapper != null)
+            {
+                ToolHelper.Swapper.EquipToolMode(ToolMode.None);
+            }
+            toolsAllowedToEquip[ToolMode.None] = false;
             UpdateHand(null);
             UnEquipped?.Invoke();
-            Equip(ToolMode.None, null);
         }
 
         private static void UpdateHand(Hand interactingHand)
