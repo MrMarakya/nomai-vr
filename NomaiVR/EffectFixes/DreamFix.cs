@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using NomaiVR.Helpers;
 using NomaiVR.ModConfig;
 using NomaiVR.ReusableBehaviours.Dream;
@@ -20,6 +21,7 @@ namespace NomaiVR.EffectFixes
             private static PostProcessingGameplaySettings activePostProcessingSettings;
             private static bool originalAoEnabled;
             private static bool originalBloomEnabled;
+            private static bool originalAaEnabled;
 
             private static SupportSimulationCamera GetSupportCamera(SimulationCamera instance)
             {
@@ -73,6 +75,7 @@ namespace NomaiVR.EffectFixes
                 if (__instance == null || __instance._runtimeProfile == null) return;
                 originalAoEnabled = __instance._runtimeProfile.ambientOcclusion.enabled;
                 originalBloomEnabled = __instance._runtimeProfile.bloom.enabled;
+                originalAaEnabled = __instance._runtimeProfile.antialiasing.enabled;
                 ApplyPostProcessingOverrides();
             }
 
@@ -83,6 +86,9 @@ namespace NomaiVR.EffectFixes
                 profile.screenSpaceReflection.enabled = false;
                 profile.ambientOcclusion.enabled = !ModSettings.DisableAmbientOcclusion && originalAoEnabled;
                 profile.bloom.enabled = !ModSettings.DisableBloom && originalBloomEnabled;
+
+                var isTaa = profile.antialiasing.settings.method.ToString().IndexOf("Taa", StringComparison.OrdinalIgnoreCase) >= 0;
+                profile.antialiasing.enabled = !(ModSettings.DisableTaa && isTaa) && originalAaEnabled;
             }
 
             public static bool BlitImageEffect(MindProjectorImageEffect __instance, RenderTexture source, RenderTexture destination)

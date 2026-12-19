@@ -30,6 +30,8 @@ namespace NomaiVR.ModConfig
         string PhysicsUpdateRate { get; }
         bool DisableAmbientOcclusion { get; }
         bool DisableBloom { get; }
+        bool DisableTaa { get; }
+        bool ForceAnisotropicFiltering { get; }
         bool HideDesktopMirror { get; }
 
         void Configure();

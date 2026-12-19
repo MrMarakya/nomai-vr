@@ -48,6 +48,17 @@ namespace NomaiVR
                 XRSettings.showDeviceView = !ModSettings.HideDesktopMirror;
                 Time.maximumDeltaTime = 0.05f;
 
+                if (ModSettings.ForceAnisotropicFiltering)
+                {
+                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+                    Texture.SetGlobalAnisotropicFilteringLimits(8, 16);
+                }
+                else
+                {
+                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
+                    Texture.SetGlobalAnisotropicFilteringLimits(-1, -1);
+                }
+
                 var rateMode = ModSettings.PhysicsUpdateRate;
                 SteamVR_Settings.instance.lockPhysicsUpdateRateToRenderFrequency = rateMode == "Auto (HMD)";
             }
@@ -117,6 +128,7 @@ namespace NomaiVR
                 {
                     SetResolution();
                     SetFov();
+                    ApplyRuntimeSettings();
                 }
             }
         }
