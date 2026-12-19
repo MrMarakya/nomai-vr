@@ -32,8 +32,6 @@ namespace NomaiVR.ModConfig
         public static string PhysicsUpdateRate => settingsProvider.PhysicsUpdateRate;
         public static bool DisableAmbientOcclusion => settingsProvider.DisableAmbientOcclusion;
         public static bool DisableBloom => settingsProvider.DisableBloom;
-        public static bool DisableTaa => settingsProvider.DisableTaa;
-        public static bool ForceAnisotropicFiltering => settingsProvider.ForceAnisotropicFiltering;
         public static bool HideDesktopMirror => settingsProvider.HideDesktopMirror;
 
         public static void SetProvider(IModSettingProvider provider)

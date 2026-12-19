@@ -48,17 +48,6 @@ namespace NomaiVR
                 XRSettings.showDeviceView = !ModSettings.HideDesktopMirror;
                 Time.maximumDeltaTime = 0.05f;
 
-                if (ModSettings.ForceAnisotropicFiltering)
-                {
-                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
-                    Texture.SetGlobalAnisotropicFilteringLimits(4, 16);
-                }
-                else
-                {
-                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
-                    Texture.SetGlobalAnisotropicFilteringLimits(-1, -1);
-                }
-
                 var rateMode = ModSettings.PhysicsUpdateRate;
                 SteamVR_Settings.instance.lockPhysicsUpdateRateToRenderFrequency = rateMode == "Auto (HMD)";
             }
@@ -99,9 +88,8 @@ namespace NomaiVR
 
                 private static void UpdateOwTimestep()
                 {
-                    // Keep SteamVR_Render's `QualitySettings.maxQueuedFrames = -1` untouched:
-                    // forcing `maxQueuedFrames = 1` in Unity DX11 VR serializes CPU and GPU every
-                    // frame and causes a hard drop to half-rate (45 FPS at 90 Hz) even on Low.
+                    // Prevent SteamVR_Render.Update from resetting maxQueuedFrames to -1 (2-3 frames of GPU queue latency).
+                    QualitySettings.maxQueuedFrames = 1;
                     Time.maximumDeltaTime = 0.05f;
 
                     var rateMode = ModSettings.PhysicsUpdateRate;
@@ -129,7 +117,6 @@ namespace NomaiVR
                 {
                     SetResolution();
                     SetFov();
-                    ApplyRuntimeSettings();
                 }
             }
         }

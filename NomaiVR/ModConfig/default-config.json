@@ -170,20 +170,6 @@
       "yes": "Disabled",
       "no": "Game default"
     },
-    "disableTaa": {
-      "type": "toggle",
-      "value": true,
-      "title": "Disable blurry TAA (sharper VR image)",
-      "yes": "Disabled",
-      "no": "Game default"
-    },
-    "forceAnisotropicFiltering": {
-      "type": "toggle",
-      "value": true,
-      "title": "Force 16x Anisotropic Filtering (crisper ground/cockpit)",
-      "yes": "16x Forced",
-      "no": "Game default"
-    },
     "hideDesktopMirror": {
       "type": "toggle",
       "value": false,

@@ -31,8 +31,6 @@ namespace NomaiVR.ModConfig
         public string PhysicsUpdateRate { get; private set; } = "72 Hz";
         public bool DisableAmbientOcclusion { get; private set; } = true;
         public bool DisableBloom { get; private set; } = false;
-        public bool DisableTaa { get; private set; } = true;
-        public bool ForceAnisotropicFiltering { get; private set; } = true;
         public bool HideDesktopMirror { get; private set; } = false;
 
         private readonly IModConfig config;
@@ -83,8 +81,6 @@ namespace NomaiVR.ModConfig
             PhysicsUpdateRate = GetSettingOrDefault("physicsUpdateRate", "72 Hz");
             DisableAmbientOcclusion = GetSettingOrDefault("disableAmbientOcclusion", true);
             DisableBloom = GetSettingOrDefault("disableBloom", false);
-            DisableTaa = GetSettingOrDefault("disableTaa", true);
-            ForceAnisotropicFiltering = GetSettingOrDefault("forceAnisotropicFiltering", true);
             HideDesktopMirror = GetSettingOrDefault("hideDesktopMirror", false);
 
             // OWML doesn't support negative slider values so I subtract it here.
